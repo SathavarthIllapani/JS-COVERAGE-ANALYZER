@@ -1,0 +1,56 @@
+JS Coverage Analyzer - Jalangi2
+===================================================
+
+This document explains what this project is, how it works, and what each file does in simple terms. It is designed to help anyone quickly understand the codebase.
+
+1. High-Level Overview
+----------------------
+This tool is a "JavaScript Coverage Analyzer". Its job is to take a JavaScript file (like demo.js), run it, and tell you exactly which lines of code were executed and which were skipped. It also checks for potential errors (like accessing properties of a null object or dividing by zero) by automatically injecting "assertions" into the code.
+
+
+2. What Each File Does
+----------------------
+
+# The Entry Points
+* run_coverage.sh
+  This is the starting point for users. It is a simple terminal script that you run (e.g., `./run_coverage.sh demo.js`). All it does is take the file you provide and pass it to the main Node.js program (`src/index.js`).
+
+* src/index.js
+  This is the "Manager" or "Orchestrator" of the tool. When you start the tool, `index.js` gives orders to the other 4 main components in a step-by-step process:
+  1. It asks the Instrumenter to inject tracking code.
+  2. It asks the Runner to execute the code.
+  3. It asks the Analyzer to calculate the math (coverage %).
+  4. It asks the Reporter to save the final text files.
+
+
+# The Core Engine (The "src" folder)
+* src/instrumenter.js (The "Tracker")
+  Before we can know what code runs, we have to modify it. The instrumenter takes the original code (demo.js) and rewrites it. It injects invisible "trackers" into every statement, branch, and property access. For example, before accessing an array, it injects a check (assertion) to make sure the array isn't null.
+
+* src/runner.js (The "Executor")
+  Once the code is filled with trackers, the runner's job is to actually execute the code. It uses a tool called Jalangi2 to run the file. As the file runs, the injected trackers "report back" every time they are hit. The runner collects all these pings and saves them into a giant log called a "trace".
+
+* src/analyzer.js (The "Calculator")
+  The analyzer takes two things: the original code structure (from the instrumenter) and the runtime log (from the runner). It compares them. If the original code had 100 lines, and the log says only 50 were hit, the analyzer calculates that you have 50% Statement Coverage. We recently updated this file to ensure that assertions inside loops are correctly grouped and deduplicated!
+
+* src/reporter.js (The "Writer")
+  Once the analyzer finishes the math, the reporter takes those numbers and formats them nicely. It is responsible for creating the folder in your Downloads directory and generating all the output files like `coverage.txt`, `branches.txt`, `assertions.txt`, and `summary.txt`.
+
+
+# The Test Files
+* demo.js / odin.js / sample.js
+  These are just dummy files containing sample JavaScript code. They exist solely so you have something to test the analyzer on. They contain loops, if/else statements, and mock data at the bottom so the analyzer has complex code to measure.
+
+# The Setup Files
+* package.json & package-lock.json
+  These are standard Node.js files. They list all the external libraries this project needs to work (like Babel for parsing code, or Commander for the terminal UI).
+
+
+3. Summary of the Flow
+----------------------
+1. User types `./run_coverage.sh demo.js`
+2. `index.js` starts the process.
+3. `instrumenter.js` reads `demo.js` and injects tracking sensors into the code.
+4. `runner.js` executes the sensor-filled code and records exactly what happened.
+5. `analyzer.js` crunches the recorded data into percentages and pass/fail metrics.
+6. `reporter.js` saves those metrics into text files in your Downloads folder.
